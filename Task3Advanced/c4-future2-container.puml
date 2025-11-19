@@ -1,0 +1,96 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+
+
+Person(Customer, "Customer", "Клиент Будущего 2.0, использует web и mobile")
+Person(BackofficeUser, "Backoffice user", "Сотрудник компании, работает через backoffice UI")
+
+System_Ext(LegacyCore, "Legacy Core", "Монолитная система, постепенно выводимая из эксплуатации")
+System_Ext(LegacyCRM, "Legacy CRM", "Старый CRM для клиентов")
+System_Ext(Partners, "Partner systems", "Внешние партнёры и новые бизнес-направления")
+System_Ext(NewSources, "New data sources", "IOT, внешние фиды и маркетинговые платформы")
+
+System_Boundary(Future2, "Future2.0 platform") {
+
+  Container(WebApp, "Future2 Web App", "Angular SPA", "Клиентский веб-канал")
+  Container(MobileApp, "Future2 Mobile App", "iOS/Android", "Клиентский мобильный канал")
+  Container(BackofficeUI, "Backoffice UI", "React SPA", "UI для внутренних пользователей")
+
+  Container(Identity, "Identity and Access", "Keycloak IdP", "Центральная аутентификация и SSO")
+  Container(ApiGateway, "API Gateway", "API gateway", "Единая точка входа и маршрутизация")
+  Container(BffCustomer, "BFF Customer", "Spring Boot BFF", "Агрегация данных для клиентских каналов")
+  Container(BffBackoffice, "BFF Backoffice", "Spring Boot BFF", "Агрегация данных для backoffice UI")
+
+  Container(CustomerService, "Customer Service", "Kotlin service", "Управление клиентами")
+  Container(ProductService, "Product Catalog Service", "Kotlin service", "Каталог продуктов и тарифов")
+  Container(OrderService, "Order Service", "Kotlin service", "Заказы и их статусы")
+  Container(BillingService, "Billing Service", "Kotlin service", "Расчёты и платежи")
+  Container(LoyaltyService, "Loyalty Service", "Kotlin service", "Лояльность, бонусы, кешбэк")
+  Container(NotificationService, "Notification Service", "Node service", "Email, SMS, push")
+
+  ContainerDb(OperationalDB, "Operational DB Cluster", "PostgreSQL cluster", "Основное OLTP-хранилище")
+
+  Container(EventBus, "Event Streaming Platform", "Kafka cluster", "Асинхронные события и интеграция")
+  Container(DataLake, "Data Lakehouse", "Object storage", "Raw и curated данные для аналитики")
+  Container(AnalyticsDwh, "Analytics DWH", "Column DB", "Отчётность и аналитика")
+  Container(MlPlatform, "ML Platform", "ML stack", "Обучение и инференс моделей")
+
+  Container(Observability, "Observability Platform", "Prometheus, Grafana, ELK", "Метрики, логи, трейсы")
+  Container(AuditTrail, "Audit Trail", "Audit store", "Аудит действий пользователей и сервисов")
+}
+
+Rel(Customer, WebApp, "Использует", "HTTPS")
+Rel(Customer, MobileApp, "Использует", "HTTPS")
+Rel(BackofficeUser, BackofficeUI, "Работает через", "HTTPS")
+
+Rel(WebApp, ApiGateway, "REST/JSON")
+Rel(MobileApp, ApiGateway, "REST/JSON")
+Rel(BackofficeUI, ApiGateway, "REST/JSON")
+
+Rel(ApiGateway, Identity, "Проверяет токены", "OIDC/OAuth2")
+
+Rel(ApiGateway, BffCustomer, "Маршрутизирует запросы", "HTTP")
+Rel(ApiGateway, BffBackoffice, "Маршрутизирует запросы", "HTTP")
+
+Rel(BffCustomer, CustomerService, "Читает и обновляет", "REST")
+Rel(BffCustomer, OrderService, "Читает и обновляет", "REST")
+Rel(BffCustomer, ProductService, "Читает каталог", "REST")
+Rel(BffCustomer, LoyaltyService, "Читает баланс и историю", "REST")
+
+Rel(BffBackoffice, CustomerService, "Админ-операции", "REST")
+Rel(BffBackoffice, OrderService, "Админ-операции", "REST")
+Rel(BffBackoffice, BillingService, "Финансовые операции", "REST")
+Rel(BffBackoffice, NotificationService, "Управление коммуникациями", "REST")
+
+Rel(CustomerService, OperationalDB, "Чтение и запись", "SQL")
+Rel(ProductService, OperationalDB, "Чтение и запись", "SQL")
+Rel(OrderService, OperationalDB, "Чтение и запись", "SQL")
+Rel(BillingService, OperationalDB, "Чтение и запись", "SQL")
+Rel(LoyaltyService, OperationalDB, "Чтение и запись", "SQL")
+
+Rel(OrderService, EventBus, "Публикует события заказов", "Events")
+Rel(BillingService, EventBus, "Публикует биллинговые события", "Events")
+Rel(LoyaltyService, EventBus, "Публикует события лояльности", "Events")
+Rel(NotificationService, EventBus, "Подписывается на события", "Events")
+
+Rel(EventBus, DataLake, "Пишет сырые события", "Streaming")
+Rel(LegacyCore, EventBus, "Публикует события миграции", "Events")
+Rel(LegacyCRM, DataLake, "Экспортирует батчи данных", "Batch")
+Rel(NewSources, DataLake, "Отдаёт внешние фиды", "Streaming/Batch")
+
+Rel(DataLake, AnalyticsDwh, "Кормит витрины", "ETL/ELT")
+Rel(AnalyticsDwh, MlPlatform, "Обучающие выборки", "Batch")
+
+Rel(WebApp, Observability, "Отправляет метрики", "")
+Rel(MobileApp, Observability, "Отправляет метрики", "")
+Rel(BffCustomer, Observability, "Метрики и логи", "")
+Rel(BffBackoffice, Observability, "Метрики и логи", "")
+Rel(EventBus, Observability, "Метрики стима", "")
+
+Rel(BffCustomer, AuditTrail, "Аудит действий клиентов", "")
+Rel(Identity, AuditTrail, "Аудит аутентификации", "")
+
+Rel(Partners, ApiGateway, "B2B интеграция", "HTTPS")
+
+@enduml
