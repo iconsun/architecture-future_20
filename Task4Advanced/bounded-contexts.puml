@@ -1,0 +1,25 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+package CustomerOnboardingContext
+package CustomerProfileContext
+package ProductCatalogContext
+package ContractManagementContext
+package BillingAndPaymentsContext
+package AnalyticsAndDwhContext
+package LegacyIntegrationContext
+
+CustomerOnboardingContext -down- CustomerProfileContext
+CustomerProfileContext -right- ContractManagementContext
+ProductCatalogContext -down- ContractManagementContext
+ContractManagementContext -down- BillingAndPaymentsContext
+
+ContractManagementContext -right- AnalyticsAndDwhContext
+BillingAndPaymentsContext -right- AnalyticsAndDwhContext
+
+LegacyIntegrationContext -up- CustomerProfileContext
+LegacyIntegrationContext -up- ContractManagementContext
+LegacyIntegrationContext -up- BillingAndPaymentsContext
+
+@enduml

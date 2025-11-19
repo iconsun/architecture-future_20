@@ -1,0 +1,59 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+
+System_Ext(WebApp, "Future2 Web App", "Angular SPA", "Клиентский веб-канал")
+System_Ext(MobileApp, "Future2 Mobile App", "iOS/Android", "Клиентский мобильный канал")
+System_Ext(Identity, "Identity and Access", "Keycloak IdP", "Аутентификация и SSO")
+
+System_Ext(CustomerService, "Customer Service", "Kotlin service", "Управление клиентами")
+System_Ext(OrderService, "Order Service", "Kotlin service", "Заказы")
+System_Ext(ProductService, "Product Catalog Service", "Kotlin service", "Каталог")
+System_Ext(LoyaltyService, "Loyalty Service", "Kotlin service", "Лояльность и бонусы")
+
+Container_Boundary(BffCustomer, "BFF Customer") {
+
+  Component(AuthFacade, "Auth Facade", "Spring component", "Проверка токенов и обращение к IdP")
+  Component(ProfileApi, "Profile API", "Spring component", "Агрегация клиентского профиля")
+  Component(OrderApi, "Order API", "Spring component", "Агрегация заказов и статусов")
+  Component(CatalogApi, "Catalog API", "Spring component", "Каталог для клиентских каналов")
+  Component(LoyaltyApi, "Loyalty API", "Spring component", "Баланс и история лояльности")
+
+  Component(ChannelMapper, "Channel Mapper", "Mapper library", "Преобразование DTO под web и mobile")
+  Component(Cache, "Edge Cache", "Redis", "Кэш популярных данных")
+  Component(RateLimiter, "Rate Limiter", "Library/sidecar", "Защита бэкендов от пиков")
+}
+
+Rel(WebApp, AuthFacade, "Отправляет запросы авторизации", "HTTPS")
+Rel(MobileApp, AuthFacade, "Отправляет запросы авторизации", "HTTPS")
+
+Rel(AuthFacade, Identity, "Проверяет токены и сессии", "OIDC/OAuth2")
+
+Rel(WebApp, ProfileApi, "Профиль", "HTTPS")
+Rel(MobileApp, ProfileApi, "Профиль", "HTTPS")
+Rel(WebApp, OrderApi, "Заказы", "HTTPS")
+Rel(MobileApp, OrderApi, "Заказы", "HTTPS")
+Rel(WebApp, CatalogApi, "Каталог", "HTTPS")
+Rel(MobileApp, CatalogApi, "Каталог", "HTTPS")
+Rel(WebApp, LoyaltyApi, "Лояльность", "HTTPS")
+Rel(MobileApp, LoyaltyApi, "Лояльность", "HTTPS")
+
+Rel(ProfileApi, CustomerService, "REST", "")
+Rel(OrderApi, OrderService, "REST", "")
+Rel(CatalogApi, ProductService, "REST", "")
+Rel(LoyaltyApi, LoyaltyService, "REST", "")
+
+Rel(ProfileApi, Cache, "Читает и пишет профиль в кэш", "")
+Rel(OrderApi, Cache, "Кэширует заказы", "")
+Rel(CatalogApi, Cache, "Кэширует каталог", "")
+Rel(LoyaltyApi, Cache, "Кэширует баланс", "")
+
+Rel(ChannelMapper, WebApp, "DTO для web", "")
+Rel(ChannelMapper, MobileApp, "DTO для mobile", "")
+
+Rel(RateLimiter, CustomerService, "Ограничение нагрузки", "")
+Rel(RateLimiter, OrderService, "Ограничение нагрузки", "")
+Rel(RateLimiter, ProductService, "Ограничение нагрузки", "")
+Rel(RateLimiter, LoyaltyService, "Ограничение нагрузки", "")
+
+@enduml

@@ -1,0 +1,29 @@
+@startuml
+left to right direction
+
+skinparam rectangle {
+  Rounded 15
+}
+
+rectangle CustomerRegistered as evCustomerRegistered <<event>>
+rectangle KycCheckCompleted as evKycCheckCompleted <<event>>
+rectangle ApplicationApproved as evApplicationApproved <<event>>
+rectangle ContractCreated as evContractCreated <<event>>
+rectangle ContractActivated as evContractActivated <<event>>
+rectangle InvoiceIssued as evInvoiceIssued <<event>>
+rectangle PaymentReceived as evPaymentReceived <<event>>
+rectangle RiskScoreCalculated as evRiskScoreCalculated <<event>>
+rectangle SegmentBuilt as evSegmentBuilt <<event>>
+
+evCustomerRegistered --> evKycCheckCompleted
+evKycCheckCompleted --> evApplicationApproved
+evApplicationApproved --> evContractCreated
+evContractCreated --> evContractActivated
+evContractActivated --> evInvoiceIssued
+evInvoiceIssued --> evPaymentReceived
+
+evCustomerRegistered --> evRiskScoreCalculated
+evPaymentReceived --> evRiskScoreCalculated
+evRiskScoreCalculated --> evSegmentBuilt
+
+@enduml

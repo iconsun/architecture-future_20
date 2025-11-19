@@ -1,0 +1,48 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+
+System_Ext(EventBus, "Event Streaming Platform", "Kafka cluster", "Асинхронные события")
+System_Ext(AnalyticsDwh, "Analytics DWH", "Column DB", "Отчётность и аналитика")
+System_Ext(MlPlatform, "ML Platform", "ML stack", "Обучение и инференс")
+System_Ext(LegacyCRM, "Legacy CRM", "Vendor CRM", "Исторические клиентские данные")
+System_Ext(NewSources, "New Data Sources", "IOT, внешние фиды", "Новые источники данных")
+
+Container_Boundary(DataPlatform, "Future2 Data Platform") {
+
+  Component(RawIngestion, "Raw Ingestion Service", "Spark jobs, ingestion API", "Приём событий и файлов в сырой слой")
+  Component(RawStorage, "Raw Storage", "Object storage", "Хранение сырых событий и файлов")
+
+  Component(CleansedPipeline, "Cleansed Pipeline", "Spark, DBT", "Очистка и приведение к общему формату")
+  Component(CleansedStorage, "Cleansed Storage", "Object storage", "Хранение очищенных данных")
+
+  Component(SemanticLoader, "Semantic Loader", "ETL jobs", "Загрузка измерений и фактов в DWH")
+  Component(MetadataCatalog, "Metadata Catalog", "Catalog service", "Метаданные, схемы, lineage, теги")
+  Component(DataQuality, "Data Quality Service", "DQ engine", "Профилирование и проверки качества")
+  Component(DataAccessApi, "Data Access API", "REST/GraphQL", "Доступ к данным для аналитики и ML")
+}
+
+Rel(EventBus, RawIngestion, "Потоки бизнес-событий", "Events")
+Rel(NewSources, RawIngestion, "Потоки и файлы", "Streaming/Batch")
+Rel(LegacyCRM, RawIngestion, "Экспорт батчей CRM", "Batch")
+
+Rel(RawIngestion, RawStorage, "Сохраняет сырые данные", "Objects")
+
+Rel(RawStorage, CleansedPipeline, "Источник сырых данных", "Batch")
+Rel(CleansedPipeline, CleansedStorage, "Записывает очищенные данные", "Objects")
+
+Rel(CleansedStorage, SemanticLoader, "Источник очищенных данных", "Batch")
+Rel(SemanticLoader, AnalyticsDwh, "Загрузка витрин и моделей данных", "ETL")
+
+Rel(MetadataCatalog, RawStorage, "Регистрирует датасеты", "Metadata scan")
+Rel(MetadataCatalog, CleansedStorage, "Регистрирует слои", "Metadata scan")
+Rel(MetadataCatalog, AnalyticsDwh, "Собирает схемы", "Metadata scan")
+
+Rel(DataQuality, RawStorage, "Профилирует raw", "Batch")
+Rel(DataQuality, CleansedStorage, "Проверяет cleansed", "Batch")
+Rel(DataQuality, AnalyticsDwh, "Проверяет витрины", "SQL/DQ rules")
+
+Rel(DataAccessApi, AnalyticsDwh, "Читает витрины", "SQL")
+Rel(DataAccessApi, MlPlatform, "Подаёт фичи и выборки", "API/SQL")
+
+@enduml
